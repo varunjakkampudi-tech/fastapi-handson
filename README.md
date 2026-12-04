@@ -4,21 +4,23 @@ Runnable, topic-by-topic companion code for the [FastAPI guide](https://varunjak
 
 One FastAPI app, one router per topic, all mounted in `app/main.py`. Interactive docs at `/docs` (Swagger UI) once running.
 
-## Running
+## Run the local lab
 
-```bash
-python -m venv .venv && .venv\Scripts\activate   # or source .venv/bin/activate on macOS/Linux
-pip install -r requirements.txt
-uvicorn app.main:app --reload --port 4005
+From the repository root in PowerShell:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 4005
 ```
 
-Open http://localhost:4005/docs to try every endpoint interactively.
+On macOS or Linux, use `./.venv/bin/python` in place of the Windows executable path. Open [Swagger UI](http://localhost:4005/docs). Start with path/query validation, then compare [request validation](app/topics/validation.py) and [dependency injection](app/topics/dependency_injection.py).
 
-## Testing
+The [database example](app/topics/database.py) uses a local SQLite file, `handson.db`, relative to the directory from which you launch the app. No PostgreSQL instance is needed. Use disposable data; this is a teaching lab.
 
-```bash
-pytest tests/ -v
-```
+## Tests
+
+Run `.\.venv\Scripts\python.exe -m pytest tests/ -v` from the repository root, or use the equivalent environment interpreter on macOS or Linux. [TestClient tests](tests/test_app.py) call [the app](app/main.py) directly; Uvicorn does not need to be running.
 
 ## Topics
 
