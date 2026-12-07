@@ -46,3 +46,7 @@ curl -X POST http://localhost:4005/auth/token -d "username=aria&password=passwor
 curl http://localhost:4005/db/books
 curl http://localhost:4005/caching/data/foo
 ```
+
+## Continuous integration
+
+GitHub Actions runs the test suite on Python 3.10, 3.11, and 3.12 for pushes to `master` and pull requests targeting `master`. Run the same check locally with `python -m pytest tests/ -v` after installing `requirements.txt` in a virtual environment.
