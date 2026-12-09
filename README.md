@@ -36,7 +36,7 @@ Run `.\.venv\Scripts\python.exe -m pytest tests/ -v` from the repository root, o
 | `/db` | `database.py` | SQLAlchemy models, sessions via `Depends`, CRUD (SQLite) |
 | `/auth` | `oauth2_jwt.py` | OAuth2 password flow, JWT issue/verify, role guard |
 | `/background` | `background_tasks.py` | `BackgroundTasks` — work after the response is sent |
-| `/caching` | `caching.py` | In-memory TTL cache dependency |
+| `/caching` | `caching.py` | In-memory TTL cache and thread-pool offloading |
 | — | `tests/test_app.py` | `TestClient` — testing without a running server |
 
 ## Try it
@@ -46,6 +46,8 @@ curl -X POST http://localhost:4005/auth/token -d "username=aria&password=passwor
 curl http://localhost:4005/db/books
 curl http://localhost:4005/caching/data/foo
 ```
+
+The cache lesson runs the simulated blocking data source in a thread pool, so a cache miss does not block unrelated requests. Freshness is measured with a monotonic clock: a value is cached for five seconds after computation finishes. The example uses a process-local dictionary, not a shared production cache; it does not cap storage or coalesce simultaneous misses.
 
 ## Continuous integration
 
