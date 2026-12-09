@@ -47,7 +47,7 @@ curl http://localhost:4005/db/books
 curl http://localhost:4005/caching/data/foo
 ```
 
-The cache lesson runs the simulated blocking data source in a thread pool, so a cache miss does not block unrelated requests. Freshness is measured with a monotonic clock: a value is cached for five seconds after computation finishes. The example uses a process-local dictionary, not a shared production cache; it does not cap storage or coalesce simultaneous misses.
+The cache lesson runs the simulated blocking data source in a thread pool, so a cache miss does not block unrelated requests. Freshness is measured with a monotonic clock: a value is cached for five seconds after computation finishes. Simultaneous misses for the same key share one computation; callers waiting for that computation receive `source: computed`, and later cache hits receive `source: cache`. Different keys can compute independently. Both the cache and in-flight registry are local to a worker, not shared across workers, and this teaching example does not cap cache storage.
 
 ## Continuous integration
 
