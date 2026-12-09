@@ -3,6 +3,7 @@ import asyncio
 from threading import Event
 
 import httpx
+import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
@@ -64,5 +65,96 @@ def test_cache_miss_does_not_block_an_unrelated_request(monkeypatch):
 
             assert result.status_code == 200
             assert result.json() == {"key": "slow", "computed_at": "released", "source": "computed"}
+
+    asyncio.run(check())
+
+
+def test_same_key_misses_coalesce_without_waiting_on_a_different_key(monkeypatch):
+    monkeypatch.setattr(caching, "_cache", {})
+
+    async def check():
+        calls = []
+        release = asyncio.Event()
+        first_started = asyncio.Event()
+        other_finished = asyncio.Event()
+
+        async def compute(_worker, key):
+            calls.append(key)
+            if key == "shared":
+                first_started.set()
+                await release.wait()
+            else:
+                other_finished.set()
+            return {"key": key, "computed_at": "fixture"}
+
+        monkeypatch.setattr(caching, "run_in_threadpool", compute)
+        first = asyncio.create_task(caching.get_cached_data("shared"))
+        await asyncio.wait_for(first_started.wait(), timeout=3)
+        second = asyncio.create_task(caching.get_cached_data("shared"))
+        other = asyncio.create_task(caching.get_cached_data("independent"))
+        try:
+            await asyncio.wait_for(other_finished.wait(), timeout=3)
+            assert await other == {"key": "independent", "computed_at": "fixture", "source": "computed"}
+            assert not first.done(), "a pending key should not block different keys"
+        finally:
+            release.set()
+            results = await asyncio.gather(first, second, other)
+
+        expected = {"key": "shared", "computed_at": "fixture", "source": "computed"}
+        assert results[0] == results[1] == expected
+        assert calls == ["shared", "independent"]
+        assert (await caching.get_cached_data("shared"))["source"] == "cache"
+
+    asyncio.run(check())
+
+
+def test_cancelled_waiter_does_not_cancel_shared_work(monkeypatch):
+    monkeypatch.setattr(caching, "_cache", {})
+
+    async def check():
+        started = asyncio.Event()
+        release = asyncio.Event()
+        calls = 0
+
+        async def compute(_worker, key):
+            nonlocal calls
+            calls += 1
+            started.set()
+            await release.wait()
+            return {"key": key, "computed_at": "fixture"}
+
+        monkeypatch.setattr(caching, "run_in_threadpool", compute)
+        first = asyncio.create_task(caching.get_cached_data("shared"))
+        await asyncio.wait_for(started.wait(), timeout=3)
+        second = asyncio.create_task(caching.get_cached_data("shared"))
+        first.cancel()
+        await asyncio.gather(first, return_exceptions=True)
+        release.set()
+        result = await asyncio.wait_for(second, timeout=3)
+        assert result == {"key": "shared", "computed_at": "fixture", "source": "computed"}
+        assert calls == 1
+
+    asyncio.run(check())
+
+
+def test_failed_fill_can_be_retried(monkeypatch):
+    monkeypatch.setattr(caching, "_cache", {})
+
+    async def check():
+        attempts = 0
+
+        async def compute(_worker, key):
+            nonlocal attempts
+            attempts += 1
+            if attempts == 1:
+                raise RuntimeError("synthetic upstream failure")
+            return {"key": key, "computed_at": "fixture"}
+
+        monkeypatch.setattr(caching, "run_in_threadpool", compute)
+        with pytest.raises(RuntimeError, match="synthetic upstream failure"):
+            await caching.get_cached_data("retry")
+        assert "retry" not in caching._cache
+        assert (await caching.get_cached_data("retry"))["source"] == "computed"
+        assert attempts == 2
 
     asyncio.run(check())
