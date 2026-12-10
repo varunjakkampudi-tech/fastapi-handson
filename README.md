@@ -2,7 +2,7 @@
 
 Runnable, topic-by-topic companion code for the [FastAPI guide](https://varunjakkampudi-tech.github.io/training/fastapi.html) in the [Tech Learning Library](https://github.com/varunjakkampudi-tech/training).
 
-One FastAPI app, one router per topic, all mounted in `app/main.py`. Interactive docs at `/docs` (Swagger UI) once running.
+One FastAPI app, one router per topic, all mounted in `app/main.py`. Interactive docs at `/docs` (Swagger UI) once running. See the [runtime flow and verification guide](docs/runtime-flow.md) for the request path, SQLite lifecycle, cache, and background-task boundaries.
 
 ## Run the local lab
 
@@ -40,7 +40,7 @@ Run `.\.venv\Scripts\python.exe -m pytest tests/ -v` from the repository root, o
 | `/async` | `async_concurrency.py` | `async def` vs `def`, `asyncio.gather`, threadpool |
 | `/middleware` | `middleware.py` + `main.py` | Global `X-Process-Time` timing middleware |
 | `/errors` | `error_handling.py` | `HTTPException`, custom exception + global handler |
-| `/db` | `database.py` | SQLAlchemy models, sessions via `Depends`, CRUD (SQLite) |
+| `/db` | `database.py` | SQLAlchemy models, request sessions, create/list/read (SQLite) |
 | `/auth` | `oauth2_jwt.py` | OAuth2 password flow, JWT issue/verify, role guard |
 | `/background` | `background_tasks.py` | `BackgroundTasks` — work after the response is sent |
 | `/caching` | `caching.py` | In-memory TTL cache and thread-pool offloading |
