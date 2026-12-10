@@ -35,7 +35,8 @@ def blocking_cpu_work():
 
 @router.get("/sync-route")
 def sync_route():
-    # A plain `def` route — FastAPI automatically runs this in a threadpool,
-    # so blocking code here does NOT freeze the event loop for other requests.
+    # FastAPI offloads a plain `def` handler to a thread pool rather than
+    # running it on the event-loop thread. CPU-heavy Python can still compete
+    # for the GIL; a thread pool does not make it parallel or contention-free.
     result = blocking_cpu_work()
     return {"result": result, "note": "ran in a threadpool, not on the event loop"}
