@@ -6,11 +6,11 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from app.main import app
+from app.main import create_app, app
 from app.topics import caching
 
 
-def test_cache_ttl_starts_after_the_value_is_computed(monkeypatch):
+def test_cache_ttl_starts_after_the_value_is_computed(monkeypatch, tmp_path):
     now = 100.0
     calls = []
 
@@ -24,7 +24,7 @@ def test_cache_ttl_starts_after_the_value_is_computed(monkeypatch):
     monkeypatch.setattr(caching, "monotonic", lambda: now)
     monkeypatch.setattr(caching, "expensive_computation", fake_compute)
 
-    with TestClient(app) as client:
+    with TestClient(create_app(database_file=tmp_path / "lab.db")) as client:
         first = client.get("/caching/data/demo")
         assert first.status_code == 200
         assert first.json() == {"key": "demo", "computed_at": "1", "source": "computed"}

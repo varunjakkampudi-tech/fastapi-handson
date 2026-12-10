@@ -16,7 +16,7 @@ python -m venv .venv
 
 On macOS or Linux, use `./.venv/bin/python` in place of the Windows executable path. Open [Swagger UI](http://localhost:4005/docs). Start with path/query validation, then compare [request validation](app/topics/validation.py) and [dependency injection](app/topics/dependency_injection.py).
 
-The [database example](app/topics/database.py) uses a local SQLite file, `handson.db`, relative to the directory from which you launch the app. No PostgreSQL instance is needed. Use disposable data; this is a teaching lab.
+The [database example](app/topics/database.py) uses a local SQLite file, `handson.db`, relative to the directory from which you launch the app. The app creates it during startup, not when Python imports it, and disposes its database engine at shutdown. No PostgreSQL instance is needed. Use disposable data; this is a teaching lab.
 
 The [async example](app/topics/async_concurrency.py) contrasts sequential awaits,
 concurrent I/O waits, and a synchronous route offloaded to a worker thread.
@@ -27,7 +27,7 @@ thresholds.
 
 ## Tests
 
-Run `.\.venv\Scripts\python.exe -m pytest tests/ -v` from the repository root, or use the equivalent environment interpreter on macOS or Linux. [TestClient tests](tests/test_app.py) call [the app](app/main.py) directly; Uvicorn does not need to be running.
+Run `.\.venv\Scripts\python.exe -m pytest tests/ -v` from the repository root, or use the equivalent environment interpreter on macOS or Linux. [TestClient tests](tests/test_app.py) call [the app](app/main.py) directly; Uvicorn does not need to be running. The [database tests](tests/test_database.py) start the app with a temporary SQLite file and exercise the HTTP routes without using `handson.db`.
 
 ## Topics
 
