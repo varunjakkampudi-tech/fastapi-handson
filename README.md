@@ -18,6 +18,13 @@ On macOS or Linux, use `./.venv/bin/python` in place of the Windows executable p
 
 The [database example](app/topics/database.py) uses a local SQLite file, `handson.db`, relative to the directory from which you launch the app. No PostgreSQL instance is needed. Use disposable data; this is a teaching lab.
 
+The [async example](app/topics/async_concurrency.py) contrasts sequential awaits,
+concurrent I/O waits, and a synchronous route offloaded to a worker thread.
+Reported times are illustrative, not guarantees. The threading example keeps
+work off the event-loop thread but is not a promise of CPU parallelism. The
+request tests verify scheduling and thread placement without elapsed-time
+thresholds.
+
 ## Tests
 
 Run `.\.venv\Scripts\python.exe -m pytest tests/ -v` from the repository root, or use the equivalent environment interpreter on macOS or Linux. [TestClient tests](tests/test_app.py) call [the app](app/main.py) directly; Uvicorn does not need to be running.
