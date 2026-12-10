@@ -1,5 +1,6 @@
 """Main app — mounts one router per topic, plus global middleware/exception handler (ASGI Internals)."""
 import time
+from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
@@ -18,11 +19,7 @@ from app.topics import (
 )
 from app.topics.error_handling import OutOfStockError
 
-app = FastAPI(title="FastAPI Hands-On", description="Topic-by-topic runnable companion to the FastAPI guide.")
-
-
 # ---- Middleware (ASGI): runs for EVERY request, wrapping the whole request/response cycle ----
-@app.middleware("http")
 async def add_process_time_header(request: Request, call_next):
     start = time.perf_counter()
     response = await call_next(request)
@@ -31,30 +28,41 @@ async def add_process_time_header(request: Request, call_next):
 
 
 # ---- Global exception handler for our custom domain error ----
-@app.exception_handler(OutOfStockError)
 async def out_of_stock_handler(request: Request, exc: OutOfStockError):
     return JSONResponse(status_code=409, content={"error": f"{exc.product} is out of stock"})
 
 
-@app.get("/")
-async def index():
+async def index(request: Request):
     return {
         "message": "FastAPI Hands-On — see /docs for interactive Swagger UI",
-        "topics": [r.path for r in app.routes if hasattr(r, "tags") and r.tags],
+        "topics": [r.path for r in request.app.routes if hasattr(r, "tags") and r.tags],
     }
 
 
-for router in (
-    path_query_params.router,
-    pydantic_models.router,
-    validation.router,
-    dependency_injection.router,
-    async_concurrency.router,
-    middleware_topic.router,
-    error_handling.router,
-    database.router,
-    oauth2_jwt.router,
-    background_tasks.router,
-    caching.router,
-):
-    app.include_router(router)
+def create_app(database_file: Path = database.DEFAULT_DATABASE_FILE) -> FastAPI:
+    application = FastAPI(
+        title="FastAPI Hands-On",
+        description="Topic-by-topic runnable companion to the FastAPI guide.",
+        lifespan=database.database_lifespan(database_file),
+    )
+    application.middleware("http")(add_process_time_header)
+    application.add_exception_handler(OutOfStockError, out_of_stock_handler)
+    application.get("/")(index)
+    for router in (
+        path_query_params.router,
+        pydantic_models.router,
+        validation.router,
+        dependency_injection.router,
+        async_concurrency.router,
+        middleware_topic.router,
+        error_handling.router,
+        database.router,
+        oauth2_jwt.router,
+        background_tasks.router,
+        caching.router,
+    ):
+        application.include_router(router)
+    return application
+
+
+app = create_app()

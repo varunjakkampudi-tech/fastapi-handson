@@ -1,13 +1,16 @@
 """Topic: Database (SQLAlchemy) — engine/session setup, models, CRUD via Depends.
 Uses a local SQLite file so this runs with zero external setup."""
-from fastapi import APIRouter, Depends, HTTPException
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request
 from sqlalchemy import create_engine, Column, Integer, String
+from sqlalchemy.engine import URL
+from starlette.concurrency import run_in_threadpool
 from sqlalchemy.orm import sessionmaker, declarative_base, Session
 from pydantic import BaseModel, ConfigDict
 
-DATABASE_URL = "sqlite:///./handson.db"
-engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False})
-SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
+DEFAULT_DATABASE_FILE = Path("handson.db")
 Base = declarative_base()
 
 
@@ -18,17 +21,32 @@ class Book(Base):
     author = Column(String, nullable=False)
 
 
-Base.metadata.create_all(bind=engine)
+def database_lifespan(database_file: Path):
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        engine = create_engine(
+            URL.create("sqlite", database=str(database_file)),
+            connect_args={"check_same_thread": False},
+        )
+        try:
+            await run_in_threadpool(Base.metadata.create_all, bind=engine)
+            app.state.db_session_factory = sessionmaker(bind=engine, autoflush=False)
+            try:
+                yield
+            finally:
+                del app.state.db_session_factory
+        finally:
+            await run_in_threadpool(engine.dispose)
+
+    return lifespan
+
 
 router = APIRouter(prefix="/db", tags=["database"])
 
 
-def get_db():
-    db = SessionLocal()
-    try:
+def get_db(request: Request):
+    with request.app.state.db_session_factory() as db:
         yield db
-    finally:
-        db.close()
 
 
 class BookIn(BaseModel):

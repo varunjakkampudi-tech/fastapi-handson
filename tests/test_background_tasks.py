@@ -1,13 +1,13 @@
 from fastapi.testclient import TestClient
-from app.main import app
+from app.main import create_app
 from app.topics import background_tasks as background
 
 
-def test_signup_describes_lab_without_claiming_delivery(monkeypatch, capsys):
+def test_signup_describes_lab_without_claiming_delivery(monkeypatch, capsys, tmp_path):
     monkeypatch.setattr(background, "sleep", lambda seconds: None)
     address = "learner@example.test"
 
-    with TestClient(app) as client:
+    with TestClient(create_app(database_file=tmp_path / "lab.db")) as client:
         response = client.post("/background/signup", params={"email": address})
 
     assert response.status_code == 200
