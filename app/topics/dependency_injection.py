@@ -1,5 +1,7 @@
 """Topic: Dependency Injection — Depends, yield-based cleanup, sub-dependencies, overrides."""
-from fastapi import APIRouter, Depends
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Query
 
 router = APIRouter(prefix="/di", tags=["dependency-injection"])
 
@@ -13,7 +15,10 @@ def get_fake_db():
         print("[di] closing fake db session")  # runs AFTER the response is sent
 
 
-def pagination(skip: int = 0, limit: int = 10):
+def pagination(
+    skip: Annotated[int, Query(ge=0)] = 0,
+    limit: Annotated[int, Query(ge=1, le=100)] = 10,
+):
     return {"skip": skip, "limit": limit}
 
 
