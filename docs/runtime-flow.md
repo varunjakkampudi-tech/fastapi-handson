@@ -31,8 +31,9 @@ flowchart TD
   shutdown. A fresh import does not create or open `handson.db`.
 - **Cache:** [The cache handler](../app/topics/caching.py) returns a fresh hit
   directly. On a miss it starts or joins one in-flight task for the key. The
-  expiry clock starts after the fill completes. Canceling one waiter does not
-  cancel that shared task.
+  expiry clock starts after the fill completes. Hits update recency without
+  extending freshness. At capacity, a new entry evicts the least recently used
+  completed value. Canceling one waiter does not cancel the shared task.
 - **Background:** [The signup example](../app/topics/background_tasks.py)
   returns a JSON acknowledgement and then runs two in-process tasks: a
   simulated welcome job and an audit log. It does not send an email or queue
@@ -68,6 +69,7 @@ SQLite files.
 The book example does not implement update or delete routes. Its local
 SQLite setup is for practice and does not illustrate migration operations or
 production database topology. Cache entries and pending fills do not share
-state across workers, and the cache has no size limit. The background task
-example has no durable queue or retry policy. Do not use real or sensitive
+state across workers. The completed-value cache caps entries, not bytes or
+concurrent fills. A cached value may be evicted before its TTL expires.
+The background task example has no durable queue or retry policy. Do not use real or sensitive
 data in these labs.
