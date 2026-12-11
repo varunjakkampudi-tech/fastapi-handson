@@ -158,3 +158,33 @@ def test_failed_fill_can_be_retried(monkeypatch):
         assert attempts == 2
 
     asyncio.run(check())
+
+def test_cache_evicts_the_least_recently_used_completed_value(monkeypatch, tmp_path):
+    calls = []
+
+    def fake_compute(key):
+        calls.append(key)
+        return {"key": key, "computed_at": str(len(calls))}
+
+    monkeypatch.setattr(caching, "_cache", {})
+    monkeypatch.setattr(caching, "MAX_CACHE_ENTRIES", 2, raising=False)
+    monkeypatch.setattr(caching, "monotonic", lambda: 100.0)
+    monkeypatch.setattr(caching, "expensive_computation", fake_compute)
+
+    with TestClient(create_app(database_file=tmp_path / "lab.db")) as client:
+        def request(key):
+            response = client.get(f"/caching/data/{key}")
+            assert response.status_code == 200
+            return response.json()
+
+        assert request("first")["source"] == "computed"
+        assert request("second")["source"] == "computed"
+        assert request("first")["source"] == "cache"  # Refresh recency, not TTL.
+        assert request("third")["source"] == "computed"
+        assert set(caching._cache) == {"first", "third"}
+        assert request("first")["computed_at"] == "1"
+        assert request("second") == {
+            "key": "second", "computed_at": "4", "source": "computed"
+        }
+        assert set(caching._cache) == {"first", "second"}
+        assert calls == ["first", "second", "third", "second"]

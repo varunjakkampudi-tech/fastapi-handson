@@ -1,4 +1,4 @@
-"""Topic: Caching - a small process-local TTL cache with a blocking data source."""
+"""Topic: Caching - a bounded process-local TTL cache with a blocking data source."""
 import asyncio
 from time import monotonic, sleep, strftime
 
@@ -10,6 +10,7 @@ router = APIRouter(prefix="/caching", tags=["caching"])
 _cache: dict[str, tuple[float, dict]] = {}
 _in_flight: dict[str, asyncio.Task[dict]] = {}
 TTL_SECONDS = 5
+MAX_CACHE_ENTRIES = 128
 
 
 def expensive_computation(key: str) -> dict:
@@ -22,6 +23,8 @@ async def _fill_cache(key: str) -> dict:
         # The simulated source is synchronous; keep it off the request loop.
         value = await run_in_threadpool(expensive_computation, key)
         _cache[key] = (monotonic() + TTL_SECONDS, value)
+        if len(_cache) > MAX_CACHE_ENTRIES:
+            del _cache[next(iter(_cache))]  # least recently used
         return value
     finally:
         _in_flight.pop(key, None)
@@ -36,10 +39,12 @@ def _observe_failure(task: asyncio.Task[dict]) -> None:
 
 @router.get("/data/{key}")
 async def get_cached_data(key: str):
-    cached = _cache.get(key)
+    # Remove expired entries on lookup; reinsert fresh hits as most recently used.
+    cached = _cache.pop(key, None)
     if cached is not None:
         expires_at, value = cached
         if monotonic() < expires_at:
+            _cache[key] = cached
             return {**value, "source": "cache"}
 
     fill = _in_flight.get(key)
