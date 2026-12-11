@@ -17,7 +17,7 @@ from app.topics import (
     background_tasks,
     caching,
 )
-from app.topics.error_handling import OutOfStockError
+from app.topics.error_handling import OutOfStockError, StockConflictBody
 
 # ---- Middleware (ASGI): runs for EVERY request, wrapping the whole request/response cycle ----
 async def add_process_time_header(request: Request, call_next):
@@ -29,7 +29,8 @@ async def add_process_time_header(request: Request, call_next):
 
 # ---- Global exception handler for our custom domain error ----
 async def out_of_stock_handler(request: Request, exc: OutOfStockError):
-    return JSONResponse(status_code=409, content={"error": f"{exc.product} is out of stock"})
+    body = StockConflictBody(error=f"{exc.product} is out of stock")
+    return JSONResponse(status_code=409, content=body.model_dump())
 
 
 async def index(request: Request):

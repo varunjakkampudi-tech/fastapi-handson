@@ -59,6 +59,26 @@ The cache lesson runs the simulated blocking data source in a thread pool, so a 
 
 The background-task lab sends no email. Use a synthetic address because the query string may appear in HTTP access logs. The example runs tasks in-process after sending the response; it does not persist jobs or retry failures. For work that must survive a restart, use a durable queue and an independently managed worker.
 
+### Compare documented and actual errors
+
+In Swagger UI, the [error-handling lesson](app/topics/error_handling.py)
+shows the responses you can actually receive. Try these requests:
+
+| Request | Status | JSON key | Extra header |
+|---|---:|---|---|
+| `GET /errors/http-exception` | 404 | `detail` | `X-Error-Type: not-found` |
+| `GET /errors/custom-exception` | 409 | `error` | — |
+| `GET /errors/validated/-1` | 400 | `detail` | — |
+| `GET /errors/validated/not-a-number` | 422 | `detail` | — |
+
+The first two routes intentionally never return 200. For the last route, an
+integer below zero fails a route-level rule (400); a string that isn't an
+integer fails FastAPI's input validation before that rule runs (422).
+The [response declarations](https://fastapi.tiangolo.com/advanced/additional-responses/)
+document these contracts; they do not automatically validate responses from
+exception handlers. [Tests](tests/test_error_contracts.py) compare the
+documented status, JSON shape, and header with actual HTTP responses.
+
 ## Continuous integration
 
 GitHub Actions runs the test suite on Python 3.10, 3.11, and 3.12 for pushes to `master` and pull requests targeting `master`. Run the same check locally with `python -m pytest tests/ -v` after installing `requirements.txt` in a virtual environment.
