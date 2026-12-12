@@ -12,7 +12,8 @@ def get_fake_db():
     try:
         yield db  # this is the value injected into the route
     finally:
-        print("[di] closing fake db session")  # runs AFTER the response is sent
+        # FastAPI 0.110–0.115 tears down this dependency before ASGI sends the response.
+        print("[di] closing fake db session")
 
 
 def pagination(
