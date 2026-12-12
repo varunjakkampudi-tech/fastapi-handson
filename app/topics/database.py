@@ -2,9 +2,10 @@
 Uses a local SQLite file so this runs with zero external setup."""
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import Annotated
 
-from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request
-from sqlalchemy import create_engine, Column, Integer, String
+from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query, Request
+from sqlalchemy import create_engine, select, Column, Integer, String
 from sqlalchemy.engine import URL
 from starlette.concurrency import run_in_threadpool
 from sqlalchemy.orm import sessionmaker, declarative_base, Session
@@ -69,8 +70,14 @@ def create_book(book: BookIn, db: Session = Depends(get_db)):
 
 
 @router.get("/books", response_model=list[BookOut])
-def list_books(db: Session = Depends(get_db)):
-    return db.query(Book).all()
+def list_books(
+    db: Session = Depends(get_db),
+    *,
+    after_id: Annotated[int, Query(ge=0, le=2**63 - 1, description="Exclusive book ID cursor")] = 0,
+    limit: Annotated[int, Query(ge=1, le=100, description="Maximum books in this page")] = 50,
+):
+    page = select(Book).where(Book.id > after_id).order_by(Book.id).limit(limit)
+    return db.scalars(page).all()
 
 
 @router.get("/books/{book_id}", response_model=BookOut)

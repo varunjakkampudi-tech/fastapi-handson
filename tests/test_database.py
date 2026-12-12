@@ -51,3 +51,25 @@ def test_startup_and_http_book_flow_use_only_configured_database(tmp_path, monke
         assert reopened.get("/db/books/1").json() == created.json()
 
     assert not (tmp_path / "handson.db").exists()
+
+
+def test_book_list_pages_are_bounded_and_follow_increasing_ids(tmp_path):
+    from app.main import create_app
+
+    with TestClient(create_app(database_file=tmp_path / "page.db")) as client:
+        for index in range(51):
+            response = client.post("/db/books", json={"title": f"Book {index}", "author": "Example"})
+            assert response.status_code == 200
+        first = client.get("/db/books")
+        assert first.status_code == 200
+        assert [book["id"] for book in first.json()] == list(range(1, 51))
+        page = client.get("/db/books", params={"after_id": first.json()[-1]["id"], "limit": 2})
+        assert page.status_code == 200
+        assert [book["id"] for book in page.json()] == [51]
+        window = client.get("/db/books", params={"after_id": 1, "limit": 2})
+        assert [book["id"] for book in window.json()] == [2, 3]
+        assert client.get("/db/books", params={"after_id": 51}).json() == []
+        assert client.get("/db/books", params={"after_id": 2**63 - 1}).json() == []
+
+        for params in ({"limit": 0}, {"limit": 101}, {"after_id": -1}, {"after_id": 2**63}):
+            assert client.get("/db/books", params=params).status_code == 422

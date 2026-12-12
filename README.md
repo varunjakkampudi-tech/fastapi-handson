@@ -57,10 +57,17 @@ Run `.\.venv\Scripts\python.exe -m pytest tests/ -v` from the repository root, o
 
 ```bash
 curl -X POST http://localhost:4005/auth/token -d "username=aria&password=password123"
-curl http://localhost:4005/db/books
+curl "http://localhost:4005/db/books?after_id=0&limit=10"
 curl -X POST "http://localhost:4005/background/signup?email=learner%40example.test"
 curl http://localhost:4005/caching/data/foo
 ```
+
+The SQLite list returns an array ordered by ascending book ID. Without
+parameters it returns at most 50 books. Set `limit` from 1 to 100; pass
+the last ID in a nonempty page as the next page's `after_id` (exclusive).
+An empty array ends iteration. The list uses [SQLAlchemy's ORM select syntax](https://docs.sqlalchemy.org/en/20/orm/queryguide/select.html)
+and keyset paging over the primary key,
+not a snapshot: books added between requests can appear in later pages.
 
 The cache lesson runs the simulated blocking data source in a thread pool, so a cache miss does not block unrelated requests. Freshness is measured with a monotonic clock: a value is cached for five seconds after computation finishes. Simultaneous misses for the same key share one computation; callers waiting for that computation receive `source: computed`, and later cache hits receive `source: cache`. Different keys can compute independently. Both the cache and in-flight registry are local to a worker, not shared across workers, and the completed-value cache keeps at most 128 entries. A fresh hit updates recency without extending its TTL. At capacity a new entry evicts the least recently used value; expired values are discarded when looked up or evicted. This limits completed entries, not bytes or pending fills.
 
