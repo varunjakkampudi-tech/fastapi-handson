@@ -25,6 +25,13 @@ work off the event-loop thread but is not a promise of CPU parallelism. The
 request tests verify scheduling and thread placement without elapsed-time
 thresholds.
 
+The dependency lesson uses FastAPI 0.110–0.115, where a dependency's
+`yield` cleanup runs before the app sends the response. The test observes
+ASGI response events to verify that order; `TestClient` returning a complete
+response on its own does not reveal it. Default cleanup timing changed in
+FastAPI 0.118.0, so check the version before using a dependency from a streaming
+response. See [FastAPI's dependency lifecycle notes](https://fastapi.tiangolo.com/advanced/advanced-dependencies/#dependencies-with-yield-and-streamingresponse-technical-details).
+
 ## Tests
 
 Run `.\.venv\Scripts\python.exe -m pytest tests/ -v` from the repository root, or use the equivalent environment interpreter on macOS or Linux. [TestClient tests](tests/test_app.py) call [the app](app/main.py) directly; Uvicorn does not need to be running. The [database tests](tests/test_database.py) start the app with a temporary SQLite file and exercise the HTTP routes without using `handson.db`.

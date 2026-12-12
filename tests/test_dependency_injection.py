@@ -1,4 +1,6 @@
-"""Exercise the shared pagination dependency through FastAPI's request handling."""
+"""Exercise the dependencies through FastAPI's request handling."""
+import asyncio
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -37,3 +39,29 @@ def test_items_openapi_exposes_pagination_bounds(client):
     assert query["skip"]["minimum"] == 0
     assert query["limit"]["minimum"] == 1
     assert query["limit"]["maximum"] == 100
+
+def test_yield_dependency_closes_before_asgi_response_is_sent(tmp_path, capsys):
+    app = create_app(database_file=tmp_path / "lab.db")
+    scope = {
+        "type": "http", "asgi": {"version": "3.0", "spec_version": "2.4"},
+        "http_version": "1.1", "method": "GET", "scheme": "http",
+        "path": "/di/items", "root_path": "", "query_string": b"",
+        "headers": [], "server": ("testserver", 80),
+    }
+    events = []
+
+    async def receive():
+        return {"type": "http.request", "body": b"", "more_body": False}
+
+    async def send(message):
+        if message["type"] == "http.response.start":
+            assert message["status"] == 200
+            assert capsys.readouterr().out.splitlines() == [
+                "[di] opening fake db session",
+                "[di] closing fake db session",
+            ]
+        events.append(message["type"])
+
+    asyncio.run(app(scope, receive, send))
+    assert events[0] == "http.response.start"
+    assert "http.response.body" in events[1:]
