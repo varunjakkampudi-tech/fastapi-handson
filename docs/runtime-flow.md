@@ -22,8 +22,12 @@ flowchart TD
     Cache --> Response
     Other --> Response
     Errors --> Response
+    Response --> Body["ASGI sends body, possibly in multiple chunks"]
 ```
 
+- **Timing:** The header is set once when the middleware receives the downstream
+  response, before the whole streaming body is sent. It excludes later chunks and
+  cannot tell how long the client waited. See the [FastAPI middleware example](https://fastapi.tiangolo.com/tutorial/middleware/).
 - **Database:** [Lifespan setup](../app/topics/database.py) creates the SQLite
   engine, ensures the schema is present, and attaches a session factory to this
   app instance. `Depends(get_db)` gives each book request its own session and

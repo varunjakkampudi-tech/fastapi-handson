@@ -19,7 +19,7 @@ from app.topics import (
 )
 from app.topics.error_handling import OutOfStockError, StockConflictBody
 
-# ---- Middleware (ASGI): runs for EVERY request, wrapping the whole request/response cycle ----
+# Time until call_next supplies the response; a streaming body can outlive this measurement.
 async def add_process_time_header(request: Request, call_next):
     start = time.perf_counter()
     response = await call_next(request)
