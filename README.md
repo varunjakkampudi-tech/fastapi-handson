@@ -45,13 +45,17 @@ Run `.\.venv\Scripts\python.exe -m pytest tests/ -v` from the repository root, o
 | `/validation` | `validation.py` | Field constraints, automatic 422 responses |
 | `/di` | `dependency_injection.py` | `Depends`, yield-cleanup, sub-dependencies, class deps |
 | `/async` | `async_concurrency.py` | `async def` vs `def`, `asyncio.gather`, threadpool |
-| `/middleware` | `middleware.py` + `main.py` | Global `X-Process-Time` timing middleware |
+| `/middleware` | `middleware.py` + `main.py` | Global `X-Process-Time` header; does not measure full streaming duration |
 | `/errors` | `error_handling.py` | `HTTPException`, custom exception + global handler |
 | `/db` | `database.py` | SQLAlchemy models, request sessions, create/list/read (SQLite) |
 | `/auth` | `oauth2_jwt.py` | OAuth2 password flow, JWT issue/verify, role guard |
 | `/background` | `background_tasks.py` | `BackgroundTasks` — work after the response is sent |
 | `/caching` | `caching.py` | In-memory TTL cache and thread-pool offloading |
 | — | `tests/test_app.py` | `TestClient` — testing without a running server |
+
+The timing header is seconds from middleware entry until `call_next` returns the
+response. It can show the delay in `/middleware/slow`, but does not measure the
+full transmission time of a streaming response or the client’s network latency.
 
 ## Try it
 

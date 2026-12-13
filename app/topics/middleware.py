@@ -1,6 +1,7 @@
-"""Topic: Middleware — request timing, custom headers, and CORS setup shown in main.py."""
-import time
-from fastapi import APIRouter, Request
+"""Topic: Middleware — measuring the time until the app produces a response."""
+import asyncio
+
+from fastapi import APIRouter
 
 router = APIRouter(prefix="/middleware", tags=["middleware"])
 
@@ -12,6 +13,5 @@ async def index():
 
 @router.get("/slow")
 async def slow_endpoint():
-    import asyncio
     await asyncio.sleep(0.2)
     return {"note": "this endpoint is intentionally slow to show timing middleware"}
