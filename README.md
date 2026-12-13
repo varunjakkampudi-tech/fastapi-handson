@@ -77,6 +77,17 @@ The cache lesson runs the simulated blocking data source in a thread pool, so a 
 
 The background-task lab sends no email. Use a synthetic address because the query string may appear in HTTP access logs. The example runs tasks in-process after sending the response; it does not persist jobs or retry failures. For work that must survive a restart, use a durable queue and an independently managed worker.
 
+### Compare validation with a missing sample
+
+In the [request-validation lab](app/topics/validation.py), open
+`GET /validation/products/{product_id}` in Swagger UI. ID `1` returns the
+sample. ID `0` returns 422 because the path value fails the [positive-integer
+constraint](https://fastapi.tiangolo.com/tutorial/path-params-numeric-validations/).
+ID `1001` passes validation but returns 404 because that sample does not
+exist. For `POST /validation/products`, submit a positive price and
+nonnegative quantity to receive the documented `created` envelope.
+This lab echoes the validated body; it does not store products.
+
 ### Compare documented and actual errors
 
 In Swagger UI, the [error-handling lesson](app/topics/error_handling.py)
