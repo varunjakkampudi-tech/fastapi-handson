@@ -4,6 +4,7 @@ from time import sleep, strftime
 from typing import Annotated
 
 from fastapi import APIRouter, BackgroundTasks, Query
+from pydantic import EmailStr
 
 router = APIRouter(prefix="/background", tags=["background-tasks"])
 
@@ -20,7 +21,7 @@ def write_audit_log(action: str) -> None:
 
 @router.post("/signup")
 async def signup(
-    email: Annotated[str, Query(description="Example address only. Use synthetic data.")],
+    email: Annotated[EmailStr, Query(description="Example address only. Use synthetic data.")],
     background_tasks: BackgroundTasks,
 ):
     """Simulate accepting a signup and doing two jobs after the response."""

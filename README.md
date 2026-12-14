@@ -62,7 +62,7 @@ full transmission time of a streaming response or the client’s network latency
 ```bash
 curl -X POST http://localhost:4005/auth/token -d "username=aria&password=password123"
 curl "http://localhost:4005/db/books?after_id=0&limit=10"
-curl -X POST "http://localhost:4005/background/signup?email=learner%40example.test"
+curl -X POST "http://localhost:4005/background/signup?email=learner%40example.com"
 curl http://localhost:4005/caching/data/foo
 ```
 
