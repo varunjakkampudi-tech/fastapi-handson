@@ -1,6 +1,8 @@
 """Topic: Path & Query Parameters — type-validated path/query params, defaults, enums."""
 from enum import Enum
+from typing import Annotated
 from fastapi import APIRouter, Query, Path
+from pydantic import StringConstraints
 
 router = APIRouter(prefix="/path-query", tags=["path-query"])
 
@@ -25,7 +27,11 @@ async def get_user(
 
 @router.get("/search")
 async def search(
-    q: str = Query(..., min_length=1, max_length=50),
+    q: Annotated[
+        str,
+        StringConstraints(strip_whitespace=True),
+        Query(min_length=1, max_length=50, description="Search text, trimmed before length validation"),
+    ],
     limit: int = Query(10, ge=1, le=100),
     sort: SortOrder = SortOrder.asc,  # enum -> auto-restricted to "asc"/"desc" in the docs
 ):
